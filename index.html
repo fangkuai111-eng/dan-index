@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffe3ef">
+<title>和担的般配指数</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --pink: #ff6fa5;
+    --purple: #a78bfa;
+    --ink: #3b2f4a;
+    --muted: #8b7f9b;
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 28px 18px;
+    background:
+      radial-gradient(1100px 700px at 12% -5%, #ffe0ee 0%, transparent 60%),
+      radial-gradient(900px 650px at 95% 105%, #e6ddff 0%, transparent 55%),
+      linear-gradient(160deg, #fff3f8 0%, #f4efff 55%, #fff0f6 100%);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* 背景漂浮爱心 */
+  .bg-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .bg-layer span {
+    position: absolute;
+    bottom: -40px;
+    animation: floatUp linear infinite;
+    opacity: .45;
+    filter: saturate(.9);
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+    12%  { opacity: .5; }
+    100% { transform: translateY(-115vh) rotate(28deg); opacity: 0; }
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 392px;
+    padding: 32px 24px 26px;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, .84);
+    border: 1px solid rgba(255, 255, 255, .9);
+    box-shadow:
+      0 24px 64px -22px rgba(167, 139, 250, .5),
+      0 10px 28px -14px rgba(255, 111, 165, .38);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    animation: cardIn .5s cubic-bezier(.2, .8, .3, 1) both;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(14px) scale(.98); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    color: #d6337e;
+    background: linear-gradient(135deg, #ffe3ef, #f3e8ff);
+    border: 1px solid #ffd2e5;
+  }
+
+  h1 {
+    margin: 16px 0 8px;
+    font-size: 30px;
+    line-height: 1.28;
+    letter-spacing: .5px;
+    font-weight: 800;
+  }
+  .grad {
+    background: linear-gradient(100deg, #ff5f9e 10%, #b07cf6 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .sub {
+    margin: 0 0 24px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .field { display: block; margin-bottom: 16px; }
+  .field > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6d5f7d;
+  }
+  input {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 16px;
+    color: var(--ink);
+    background: #fffafd;
+    border: 2px solid #f3e4f1;
+    border-radius: 16px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+    appearance: none;
+  }
+  input::placeholder { color: #c9bcd4; }
+  input:focus {
+    border-color: #ff9cc3;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 111, 165, .13);
+  }
+  input.shake { animation: shake .38s ease; border-color: #ff7d9e; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+  }
+
+  .hint {
+    min-height: 18px;
+    margin: 4px 0 14px;
+    font-size: 12.5px;
+    color: #b3a6c2;
+    text-align: center;
+    transition: color .2s;
+  }
+  .hint.error { color: #ff5c8a; font-weight: 600; }
+
+  .btn {
+    width: 100%;
+    padding: 16px;
+    border: 0;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    background: linear-gradient(100deg, #ff6fa5 0%, #c084fc 55%, #a78bfa 100%);
+    box-shadow: 0 14px 30px -12px rgba(220, 100, 180, .65);
+    cursor: pointer;
+    transition: transform .16s, box-shadow .16s, filter .2s;
+  }
+  .btn:hover { filter: brightness(1.04); box-shadow: 0 16px 34px -12px rgba(220, 100, 180, .75); }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { cursor: default; filter: saturate(.8); animation: breathe 1.1s ease-in-out infinite; }
+  @keyframes breathe {
+    0%, 100% { opacity: .85; }
+    50% { opacity: 1; }
+  }
+
+  .foot {
+    margin: 18px 0 0;
+    text-align: center;
+    font-size: 11.5px;
+    color: #c2b6d0;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ===== 结果页 ===== */
+  .result { text-align: center; }
+  .pair {
+    margin: 2px 0 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #7d6f8e;
+    word-break: break-all;
+  }
+  .score-line { display: flex; align-items: baseline; justify-content: center; gap: 2px; }
+  .score {
+    font-size: 76px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(100deg, #ff5f9e, #b07cf6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: -2px;
+  }
+  .pct { font-size: 26px; font-weight: 700; color: #b07cf6; }
+
+  .bar {
+    height: 12px;
+    margin: 20px 2px 22px;
+    border-radius: 999px;
+    background: #f3eaf7;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ff8fbe, #ff6fa5 35%, #c084fc 75%, #a78bfa);
+    box-shadow: 0 0 12px rgba(255, 111, 165, .55);
+    transition: width 1s cubic-bezier(.2, .8, .25, 1);
+  }
+
+  .tier {
+    display: inline-block;
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #c22b74;
+    background: linear-gradient(135deg, #ffe4ef, #f0e4ff);
+    border: 1px solid #ffd3e6;
+  }
+  .line {
+    margin: 14px 0 0;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: #5f526f;
+    font-weight: 500;
+  }
+  .flavor {
+    margin: 8px 0 0;
+    min-height: 18px;
+    font-size: 12px;
+    color: #b3a6c2;
+  }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 26px;
+  }
+  .actions .btn {
+    padding: 14px;
+    font-size: 15px;
+    letter-spacing: .5px;
+  }
+  .btn.ghost {
+    color: #a2447f;
+    background: #fff;
+    border: 2px solid #f3dcec;
+    box-shadow: none;
+  }
+  .btn.ghost:hover { background: #fff6fa; filter: none; box-shadow: none; }
+  .btn.ghost:active { transform: scale(.97); }
+
+  /* 100% 彩蛋 */
+  .result.perfect .score {
+    background: linear-gradient(100deg, #ff4f8b, #ff9f45 45%, #c084fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .result.perfect .card-glow { opacity: 1; }
+  .burst-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+    z-index: 2;
+  }
+  .burst-layer span {
+    position: absolute;
+    bottom: 28%;
+    animation: burstUp 1.4s cubic-bezier(.15, .7, .3, 1) forwards;
+  }
+  @keyframes burstUp {
+    0% { transform: translate(0, 0) scale(.5); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(var(--x, 0), -180px) scale(1.05) rotate(24deg); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-layer" id="bgLayer" aria-hidden="true"></div>
+
+<main class="card" id="mainCard">
+  <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
+
+  <!-- 输入页 -->
+  <section id="viewForm">
+    <span class="badge">✨ 默契小测</span>
+    <h1>我和我担<br><span class="grad">般配指数</span></h1>
+    <p class="sub">输入两个名字，看看你们的缘分浓度</p>
+
+    <label class="field">
+      <span>💖 你担的名字</span>
+      <input id="idolName" type="text" maxlength="16" placeholder="比如：丁程鑫" autocomplete="off" enterkeyhint="next">
+    </label>
+
+    <label class="field">
+      <span>🌸 你的名字</span>
+      <input id="myName" type="text" maxlength="16" placeholder="比如：小琪" autocomplete="off" enterkeyhint="done">
+    </label>
+
+    <p class="hint" id="formHint">两个名字都写上才能开始哦</p>
+    <button id="calcBtn" class="btn" type="button">开始测算 💘</button>
+    <p class="foot">测着玩，别当真～</p>
+  </section>
+
+  <!-- 结果页 -->
+  <section id="viewResult" class="result hidden" aria-live="polite">
+    <span class="badge">💌 测算结果</span>
+    <p class="pair" id="pairText"></p>
+    <div class="score-line">
+      <span class="score" id="scoreNum">0</span><span class="pct">%</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    <div class="tier" id="tierText"></div>
+    <p class="line" id="lineText"></p>
+    <p class="flavor" id="flavorText"></p>
+    <div class="actions">
+      <button id="againBtn" class="btn ghost" type="button">再测一次</button>
+      <button id="copyBtn" class="btn ghost" type="button">复制结果</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var idolInput = $('idolName');
+  var myInput = $('myName');
+  var formHint = $('formHint');
+  var calcBtn = $('calcBtn');
+  var viewForm = $('viewForm');
+  var viewResult = $('viewResult');
+  var mainCard = $('mainCard');
+  var burstLayer = $('burstLayer');
+  var scoreEl = $('scoreNum');
+  var barFill = $('barFill');
+
+  var current = { idol: '', me: '', score: 0, title: '', line: '' };
+
+  /* 去掉所有空格（含全角空格），全角转半角 */
+  function normalize(name) {
+    return String(name).normalize('NFKC').replace(/[\s　]+/g, '');
+  }
+
+  /* 稳定哈希：同一对名字永远同一个结果 */
+  function hashStr(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) {
+      h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    }
+    return h;
+  }
+
+  function calcScore(idol, me) {
+    if (me === '刘梓琪') return 100;      // 彩蛋：固定 100%
+    return 20 + (hashStr(idol + '|' + me) % 80); // 20 ~ 99
+  }
+
+  function getTier(score) {
+    if (score === 100) {
+      return {
+        title: '天生一对 · 官方认证',
+        line: '系统已盖章：TA 这辈子逃不掉了 💘',
+        flavor: '（此结果由宇宙亲笔签发，不可复议）'
+      };
+    }
+    if (score >= 90) return { title: '命中注定', line: '缘分这东西，藏都藏不住。', flavor: '建议原地锁死，别放出去祸害别人。' };
+    if (score >= 75) return { title: '非常来电', line: '你们之间已经有小火花在噼啪作响了。', flavor: '多对视两秒，可能就出事。' };
+    if (score >= 60) return { title: '有点东西', line: '再多聊两句，温度就上来了。', flavor: '别急，这个分数很有潜力。' };
+    if (score >= 45) return { title: '稳中向好', line: '缘分正在派送，请保持手机畅通。', flavor: '偶尔冒个泡，好感会自己长。' };
+    if (score >= 30) return { title: '距离产生美', line: '隔着屏幕，心动也是真的。', flavor: '先做朋友，剧本说不定会反转。' };
+    return { title: '需要加把劲', line: '别慌，梦里你们已经在一起了。', flavor: '缘分这班车，可能只是晚点。' };
+  }
+
+  /* 背景漂浮爱心 */
+  (function makeHearts() {
+    var layer = $('bgLayer');
+    var icons = ['💗', '💜', '✨', '💕', '🌸'];
+    for (var i = 0; i < 12; i++) {
+      var s = document.createElement('span');
+      s.textContent = icons[i % icons.length];
+      s.style.left = (4 + Math.random() * 92) + '%';
+      s.style.fontSize = (12 + Math.random() * 18) + 'px';
+      s.style.animationDuration = (9 + Math.random() * 9) + 's';
+      s.style.animationDelay = (-Math.random() * 12) + 's';
+      layer.appendChild(s);
+    }
+  })();
+
+  function validate() {
+    var idol = normalize(idolInput.value);
+    var me = normalize(myInput.value);
+    formHint.classList.remove('error');
+
+    if (!idol || !me) {
+      formHint.textContent = '两个名字都要写上哦～';
+      formHint.classList.add('error');
+      var empty = !idol ? idolInput : myInput;
+      empty.classList.remove('shake');
+      void empty.offsetWidth;
+      empty.classList.add('shake');
+      empty.focus();
+      return null;
+    }
+    return { idol: idol, me: me };
+  }
+
+  function showResult(result, instant) {
+    current = result;
+    viewForm.classList.add('hidden');
+    viewResult.classList.remove('hidden');
+    mainCard.classList.toggle('perfect', result.score === 100);
+
+    $('pairText').textContent = result.me + ' × ' + result.idol;
+    $('tierText').textContent = result.title;
+    $('lineText').textContent = result.line;
+    $('flavorText').textContent = result.flavor;
+
+    scoreEl.textContent = '0';
+    barFill.style.width = '0%';
+
+    window.requestAnimationFrame(function () {
+      if (instant) {
+        scoreEl.textContent = String(result.score);
+        barFill.style.width = result.score + '%';
+      } else {
+        animateScore(result.score);
+        barFill.style.width = result.score + '%';
+      }
+    });
+
+    if (result.score === 100) burstHearts();
+  }
+
+  function animateScore(target) {
+    var start = null;
+    var duration = 1000;
+
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      scoreEl.textContent = String(Math.round(eased * target));
+      if (p < 1) window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  function burstHearts() {
+    var icons = ['💖', '💘', '✨', '💕', '🌸', '💗'];
+    for (var i = 0; i < 16; i++) {
+      var s = document.createElement('span');
+      s.textContent = icons[Math.floor(Math.random() * icons.length)];
+      s.style.left = (12 + Math.random() * 76) + '%';
+      s.style.fontSize = (14 + Math.random() * 16) + 'px';
+      s.style.setProperty('--x', (Math.random() * 180 - 90) + 'px');
+      s.style.animationDelay = (Math.random() * 0.35) + 's';
+      burstLayer.appendChild(s);
+      (function (node) { window.setTimeout(function () { node.remove(); }, 2000); })(s);
+    }
+  }
+
+  function startCalc() {
+    var data = validate();
+    if (!data) return;
+
+    calcBtn.disabled = true;
+    calcBtn.textContent = '缘分配送中 ♥';
+
+    var score = calcScore(data.idol, data.me);
+    var tier = getTier(score);
+
+    window.setTimeout(function () {
+      calcBtn.disabled = false;
+      calcBtn.textContent = '开始测算 💘';
+      showResult({
+        idol: data.idol,
+        me: data.me,
+        score: score,
+        title: tier.title,
+        line: tier.line,
+        flavor: tier.flavor
+      }, false);
+    }, 1100);
+  }
+
+  function reset() {
+    viewResult.classList.add('hidden');
+    viewForm.classList.remove('hidden');
+    mainCard.classList.remove('perfect');
+    burstLayer.innerHTML = '';
+    scoreEl.textContent = '0';
+    barFill.style.width = '0%';
+    formHint.textContent = '两个名字都写上才能开始哦';
+    formHint.classList.remove('error');
+    myInput.focus();
+  }
+
+  function copyResult() {
+    var text = '我和' + current.idol + '的般配指数是 ' + current.score + '%！' + current.title;
+    function done() {
+      var old = $('copyBtn').textContent;
+      $('copyBtn').textContent = '已复制 ✓';
+      window.setTimeout(function () { $('copyBtn').textContent = old; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { window.prompt('复制这段：', text); }
+    ta.remove();
+  }
+
+  calcBtn.addEventListener('click', startCalc);
+  $('againBtn').addEventListener('click', reset);
+  $('copyBtn').addEventListener('click', copyResult);
+
+  idolInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); myInput.focus(); }
+  });
+  myInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); startCalc(); }
+  });
+  [idolInput, myInput].forEach(function (input) {
+    input.addEventListener('input', function () {
+      formHint.textContent = '两个名字都写上才能开始哦';
+      formHint.classList.remove('error');
+    });
+  });
+
+  /* 自测入口：文件名后加 ?idol=名字&me=名字 可直接出结果 */
+  var q = new URLSearchParams(window.location.search);
+  if (q.has('idol') && q.has('me')) {
+    var idol = normalize(q.get('idol'));
+    var me = normalize(q.get('me'));
+    if (idol && me) {
+      var score = calcScore(idol, me);
+      var tier = getTier(score);
+      showResult({
+        idol: idol,
+        me: me,
+        score: score,
+        title: tier.title,
+        line: tier.line,
+        flavor: tier.flavor
+      }, true);
+    }
+  }
+})();
+</script>
+</body>
+</html>
